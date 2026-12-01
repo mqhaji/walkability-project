@@ -10,6 +10,7 @@ separately in the root README.
 
 **Data Provided by Zillow Group** — [Zillow Research ZHVI](https://www.zillow.com/research/data/).
 Commuting and other estimates: [U.S. Census Bureau ACS](https://www.census.gov/programs-surveys/acs).
+This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau.
 This is an independent analysis, with no Zillow affiliation or endorsement.
 
 ## Data and interpretation
@@ -48,17 +49,12 @@ mean. The negative combined R² is part of the reported findings.
    Choose another unused destination if that path already exists. No geometry,
    Census request or notebook is needed for these two charts.
 3. Inspect `metrics.csv`, `source_audit.csv` and the rendered images. Confirm the
-   sample, periods and findings before replacing a public image. If inputs have
-   changed, investigate and update the explanation rather than forcing the old counts.
+   sample, periods and findings before replacing a public image. If the inputs
+   have changed, the counts and captions in this guide need updating as well.
 4. Copy **only** `city_relationships.png` and `geographic_transfer.png` from that
-   completed output folder into this directory. Review the copies and README
-   captions together. Do not set this tracked directory as `--output-dir` or
-   copy the whole run here.
-5. Run `python -m ruff check src tests`,
-   `python -m ruff format --check src tests` and
-   `python -m unittest discover -s tests -v` before committing. Database tests
-   additionally need the separate, explicitly selected test server described
-   in the root guide.
+   completed output folder into this directory, and review the copies and README
+   captions together. The analysis command refuses an existing output folder,
+   so it cannot write here directly.
 
 The images are PNGs exported at 160 dpi. They contain public statistical results,
 not source downloads, credentials or connection details. Most run outputs remain

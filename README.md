@@ -1,5 +1,7 @@
 # Housing Values and Commuting Patterns Across Three Cities
 
+[![Tests](https://github.com/mqhaji/walkability-project/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mqhaji/walkability-project/actions/workflows/tests.yml)
+
 A relationship can look strong when cities are combined but look different
 inside each city. This project compares Zillow housing values with Census
 commuting, income and other estimates for Chicago, New York City and Washington,
@@ -20,6 +22,11 @@ negative within individual cities. Including other factors also changes the
 estimated relationship, and this model and its inputs predict a city left out
 of training poorly overall. None of this establishes that commuting choices or
 walkability cause housing values to rise or fall.
+
+**Built with:** [Python](src/walkability/) (pandas, statsmodels, scikit-learn) ·
+[SQL on PostgreSQL](sql/views.sql) (views with CTEs and window functions) ·
+[Docker Compose](compose.yaml) · [automated tests](tests/) ·
+[GitHub Actions CI](.github/workflows/tests.yml)
 
 This project builds on an earlier exploratory analysis. The data definitions
 and research question were refined after early results were reviewed, rather
@@ -80,6 +87,7 @@ Both charts use the same **248-observation** sample: March 2025 Zillow ZHVI and
 2022 ACS five-year estimates. They show associations, not causal effects.
 **Data Provided by Zillow Group** ([Zillow Research](https://www.zillow.com/research/data/)).
 Commuting and other estimates: [U.S. Census Bureau ACS](https://www.census.gov/programs-surveys/acs).
+This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau.
 This is an independent analysis, with no Zillow affiliation or endorsement.
 [Figure sources and regeneration instructions](docs/figures/README.md) explain
 how these public images were produced. Maps and other diagnostics remain
@@ -110,8 +118,8 @@ An existing flag selects rows with housing values strictly below the full
 analysis sample's median and proxy scores strictly above its median. It selects
 **51 of 248 observations**. Its code name is `Is_Walkable_and_Affordable` or
 `is_walkable_and_affordable`, but it does **not** measure household affordability,
-use household budgets or recommend places to live. City selection must not
-recalculate this fixed comparison using different medians.
+use household budgets or recommend places to live. Both medians come from the
+full sample, so a row's flag stays the same whichever cities are compared.
 
 ### Why these cities?
 
@@ -193,10 +201,11 @@ volume. Default user/database names are `walkability`. `POSTGRES_PASSWORD` is a
 separate local database password—not your operating-system or Census password.
 
 Exported environment variables override `.env`. Keep `.env` private; on macOS,
-restrict it to owner read/write access. Do not print resolved Compose settings.
+restrict it to owner read/write access. `docker compose config` prints the
+resolved settings, including the password.
 Stopping with `docker compose stop` preserves the volume. Editing `.env` alone
 does **not** rotate an existing database password: update the database role and
-local setting together. Do not delete the volume merely to change a password.
+local setting together. Deleting the volume would also delete the loaded data.
 
 An existing PostgreSQL 17 server can use the same connection settings. Use a
 dedicated study database and a role able to create tables/views and
@@ -261,9 +270,9 @@ The installed aliases are `walkability-load` and `walkability-analyze`.
 
 Model fitting requires usable observations from all three study areas. If a
 city is missing after filtering, analysis stops before fitting rather than
-silently running a different study. Check source coverage and unavailable
-estimates; do not remove the check just to obtain results. The SQL reader still
-supports smaller samples for inspection and tests.
+silently running a different study. If that happens, check source coverage and
+unavailable estimates. The SQL reader still supports smaller samples for
+inspection and tests.
 
 If maps cannot be read, the error points to `--geometry-file` and the required
 shapefile sidecars. Geometry problems are reported separately from output-saving
@@ -306,17 +315,15 @@ project's chosen version of Ruff; running the analysis does not need it.
   format with `python -m ruff format src tests`.
 
 CI runs both checks without changing files. The rules stay small: basic Python
-errors and import order, plus consistent formatting. Notebooks, SQL, data and
-local planning notes are outside these checks. Formatting does not replace tests
-or a review of the results.
+errors and import order, plus consistent formatting. Notebooks, SQL and data
+files are outside these checks.
 
 ### Automated tests
 
-Keep `tests/` in Git alongside the code it checks. Anyone cloning the project
-can run the same checks, and GitHub Actions uses these files on every push and
-pull request. The tests use invented data, not private source files or real
-credentials. Temporary files are cleaned up by the tests; caches, generated
-outputs and local secrets are excluded by `.gitignore`.
+The tests live in `tests/` beside the code they check. Anyone cloning the
+project can run them, and GitHub Actions runs them on every push and pull
+request. They use invented data, not private source files or real credentials,
+and they clean up their own temporary files.
 
 Run `python -m unittest discover -s tests -v` for the offline tests. They check
 source parsing and preparation, the three-city requirement, model setup, safe
@@ -336,10 +343,8 @@ ties, strict median rules, missing data, historical periods, repeat loads and ro
 [GitHub Actions](https://github.com/mqhaji/walkability-project/actions) runs the
 suite on pushes and pull requests with Python 3.13 and temporary PostgreSQL 17.
 Its password is a temporary test value. The runner needs internet to install
-dependencies, but tests make no external data requests.
-The [run for `256ec33` passed](https://github.com/mqhaji/walkability-project/actions/runs/41353587831).
-Check the Actions page for later commits rather than assuming this result covers
-new changes.
+dependencies, but tests make no external data requests. The Actions page shows
+the result for each commit.
 
 The full local suite passed **44 tests** (36 offline and eight PostgreSQL tests).
 Separately, all 35 SQL analysis columns matched independently calculated
@@ -348,25 +353,6 @@ HC3 errors, all 248 transfer predictions, bootstrap scores and Lasso coefficient
 matched notebook calculations within `1e-10`. Cluster groupings agreed exactly
 and all 248 observations mapped. Tests with invented data check code behavior;
 they do not independently reproduce the research from real data.
-
-### Commit messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for
-new commits: `<type>: <short description>`. Add an optional scope when useful,
-as in `fix(loader): reject duplicate ZIPs`.
-
-- `feat`: add a capability, such as the Tableau CSV export.
-- `fix`: correct a bug.
-- `docs`: change documentation or explanatory text without changing behavior.
-- `test`: add or change tests.
-- `refactor`: reorganize code without changing behavior.
-- `ci`: change the automated checks.
-- `chore`: other maintenance, such as removing unused dependencies.
-
-Keep descriptions in plain English, describing what changed rather than just
-the files touched. For example: `docs: explain how to download the source data`.
-Use this style from now on; do not rewrite existing commits just to rename them.
-No commit-message hooks or extra packages are required.
 
 ## Methods and Limitations
 
