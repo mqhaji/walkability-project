@@ -18,7 +18,7 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
 
-from walkability import database
+from walkability import database, tableau
 from walkability.config import ACS_YEAR, ZHVI_DATE
 
 
@@ -179,6 +179,24 @@ class DatabaseTests(unittest.TestCase):
             )
         features, _, _ = database.read_analysis_data(self.settings)
         self.assertFalse(features["Is_Walkable_and_Affordable"].iloc[1])
+
+    def test_tableau_export_matches_the_reader(self):
+        with TemporaryDirectory() as directory:
+            path = tableau.export_tableau(Path(directory) / "export", self.settings)
+            saved = pd.read_csv(path, dtype={"zcta": str}, float_precision="round_trip")
+        features, rankings, _ = database.read_analysis_data(self.settings)
+        self.assertEqual(list(saved.columns), tableau.OUTPUT_COLUMNS)
+        self.assertEqual(saved["zcta"].tolist(), features["ZIP"].tolist())
+        self.assertEqual(saved["observation_date"].unique().tolist(), ["2025-03-31"])
+        self.assertEqual(saved["acs_year"].unique().tolist(), [ACS_YEAR])
+        self.assertEqual(
+            saved["is_walkable_and_affordable"].tolist(), [False, False, True, True]
+        )
+        self.assertEqual(saved["walkability_rank"].tolist(), [3, 3, 2, 1])
+        np.testing.assert_array_equal(saved["log_zhvi"], features["Log_ZHVI"])
+        np.testing.assert_array_equal(
+            saved["walkability_percent_rank"], rankings["walkability_percent_rank"]
+        )
 
 
 if __name__ == "__main__":

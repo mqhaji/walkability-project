@@ -169,6 +169,8 @@ class FigureTests(unittest.TestCase):
                 self.assertEqual(ax.get_xlim(), axes[0].get_xlim())
                 self.assertEqual(ax.get_ylim(), axes[0].get_ylim())
             self.assertEqual(destination.name, "city_relationships.png")
+            self.assertIn("Data Provided by Zillow Group", caption)
+            self.assertIn("U.S. Census Bureau", caption)
             _save(figure, destination, caption)
 
         with (

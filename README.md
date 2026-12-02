@@ -142,12 +142,14 @@ follow municipal boundaries or include the surrounding suburbs.
 ## How the Project Runs
 
 **Zillow CSV + Census ACS → Python preparation → PostgreSQL source tables → SQL
-features and rankings → Python models → saved tables and figures**
+features and rankings → Python models → saved tables and figures**, plus
+**SQL features and rankings → one CSV file for Tableau**
 
 The command-line workflow needs no notebook. GeoPandas reads optional map
 shapes from local files; PostgreSQL stores no polygons and needs no PostGIS.
-Python and SQL prepare and analyze the data. A Tableau Public dashboard is
-planned for interactive city comparisons; it is not yet built or published.
+Python and SQL prepare and analyze the data. A Tableau Public dashboard for
+interactive city comparisons is planned and will read the exported CSV file;
+it is not yet built or published.
 
 ## Setup
 
@@ -301,6 +303,22 @@ files. A forced kill or power loss can leave a hidden `.<name>-incomplete-*`
 folder; parent directories may remain empty. Previous results are never deleted.
 Concurrent runs into the same destination are not supported.
 
+## Export for Tableau
+
+Run `python -m walkability.tableau --output-dir outputs/tableau-export`. The
+command reads the same database snapshot as the analysis and writes one file,
+`zcta_dashboard.csv`: one row for each of the 248 analyzed ZIP/ZCTAs and 13
+columns, including the score, the housing value, the fixed flag and the
+within-city ranks. It copies values the SQL views already calculated; it fits
+no models, makes no Census requests and uploads nothing.
+
+Before writing, the export checks that the two views agree on every shared
+value, that ZIP/ZCTA keys are five-digit text, and that dates, ranks and shares
+are valid. The output folder follows the same safety rules as the analysis: it
+must not exist yet, and the file appears only when it is complete.
+[The Tableau guide](reports/tableau/README.md) describes each column, how to
+import the file into Tableau and how to refresh it.
+
 ## Tests and Verification
 
 ### Python formatting and lint checks
@@ -327,18 +345,19 @@ and they clean up their own temporary files.
 
 Run `python -m unittest discover -s tests -v` for the offline tests. They check
 source parsing and preparation, the three-city requirement, model setup, safe
-errors, output cleanup, figure rendering and map coverage. Invented records and
+errors, output cleanup, figure rendering, map coverage and the Tableau export. Invented records and
 simulated Census responses cover ZIP formatting, city filters, missing-value codes,
 bicycle-share calculations and malformed API responses. No database, API key,
 external data request or downloaded study data is needed for these tests.
 
-Eight PostgreSQL tests are skipped unless `TEST_DATABASE_DSN` is explicitly set.
+Nine PostgreSQL tests are skipped unless `TEST_DATABASE_DSN` is explicitly set.
 Point it at a **separate test server that can be discarded**, never a production
 or study server. The role must be allowed to create and drop databases. Each
 test creates a random
 `walkability_test_*` database and registers cleanup to drop only that database.
 Tests never read `.env` or fall back to the study connection. They cover formulas,
-ties, strict median rules, missing data, historical periods, repeat loads and rollback.
+ties, strict median rules, missing data, historical periods, repeat loads,
+rollback and the export of the views to CSV.
 
 [GitHub Actions](https://github.com/mqhaji/walkability-project/actions) runs the
 suite on pushes and pull requests with Python 3.13 and temporary PostgreSQL 17.
@@ -346,7 +365,7 @@ Its password is a temporary test value. The runner needs internet to install
 dependencies, but tests make no external data requests. The Actions page shows
 the result for each commit.
 
-The full local suite passed **44 tests** (36 offline and eight PostgreSQL tests).
+The full local suite passed **65 tests** (56 offline and nine PostgreSQL tests).
 Separately, all 35 SQL analysis columns matched independently calculated
 reference values within `1e-12`. Script regression estimates,
 HC3 errors, all 248 transfer predictions, bootstrap scores and Lasso coefficients
@@ -389,12 +408,14 @@ the report.
 | `src/walkability/extract.py`, `prepare.py`, `pipeline.py` | Source extraction, validation and loading command |
 | `src/walkability/database.py` | Save each load together and read analysis data without changing it |
 | `src/walkability/analysis.py`, `figures.py` | Model command and figure exports |
+| `src/walkability/tableau.py` | CSV export for Tableau |
 | `sql/schema.sql`, `views.sql`, `analysis.sql` | Source tables, analytical views and example queries |
 | `tests/` | Offline tests and PostgreSQL tests enabled by an explicit test connection |
 | `.github/workflows/tests.yml` | Automated test workflow |
 | `compose.yaml` | Local PostgreSQL service |
 | `data/README.md` | Local input directory guide |
 | `docs/figures/` | Selected public results and regeneration notes |
+| `reports/tableau/` | Tableau field guide, import and refresh steps, and check values |
 | `outputs/` | Generated results, ignored by Git |
 
 ### Reference notebooks
@@ -408,7 +429,7 @@ Neither notebook is required by the main workflow. Both are preserved for compar
   execute the current analysis.
 
 A Tableau Public dashboard is planned for interactive city comparisons. It will
-display an exported historical snapshot, not a live connection to this database.
-It is not yet implemented; no additional models are planned. Both notebooks
+display the exported CSV snapshot, not a live connection to this database.
+It is not yet published; no additional models are planned. Both notebooks
 will be removed in a separate commit after the script and Tableau workflow is
 verified. Their history will remain available in Git.

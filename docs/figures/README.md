@@ -1,7 +1,7 @@
 # Public result charts
 
 These two images let readers see the main findings without installing the
-project or obtaining the source data. They were generated on **2026-10-24**
+project or obtaining the source data. They were generated on **2026-12-02**
 from the existing study database, without refreshing Zillow or Census data.
 They support **Housing Values and Commuting Patterns Across Three Cities**:
 the first compares the combined and within-city patterns; the second checks
@@ -38,6 +38,11 @@ chart uses `predictions.csv` from the script output, not values predicted by a
 model trained on the same rows. Combined R² compares prediction errors with
 errors from using the overall mean of log ZHVI; per-city R² uses that city's
 mean. The negative combined R² is part of the reported findings.
+
+The Chicago predictions form a flat line. When Chicago is left out, the penalty
+chosen using New York City and Washington, DC is strong enough to remove every
+predictor, so the model predicts the same value for each Chicago observation.
+Each image also prints the Zillow and Census source line along its bottom edge.
 
 ## Regenerate
 

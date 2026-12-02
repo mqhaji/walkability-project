@@ -24,7 +24,12 @@ from sklearn.preprocessing import StandardScaler
 
 from walkability.config import DATA_DIR, PROJECT_ROOT
 from walkability.database import read_analysis_data
-from walkability.figures import GeometryInputError, save_diagnostics, save_maps
+from walkability.figures import (
+    SOURCE_LINES,
+    GeometryInputError,
+    save_diagnostics,
+    save_maps,
+)
 from walkability.prepare import STUDY_AREAS
 
 PREDICTORS = [
@@ -269,7 +274,8 @@ def export_analysis(features, rankings, audit, results, directory, geometry_file
         title="Leave-one-city-out housing predictions",
     )
     ax.legend()
-    fig.tight_layout()
+    fig.text(0.5, 0.01, "\n".join(SOURCE_LINES), ha="center", va="bottom", fontsize=8)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     try:
         fig.savefig(directory / "geographic_transfer.png", dpi=160)
     finally:

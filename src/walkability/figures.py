@@ -7,6 +7,16 @@ import seaborn as sns
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from walkability.config import ACS_YEAR, ZHVI_DATE
+
+# Source credit printed on the charts that are published in docs/figures.
+SOURCE_LINES = (
+    f"Data Provided by Zillow Group (ZHVI, {ZHVI_DATE:%B} {ZHVI_DATE.day}, "
+    f"{ZHVI_DATE.year}).",
+    f"Commuting estimates: U.S. Census Bureau, {ACS_YEAR} ACS five-year estimates.",
+)
+SOURCE_NOTE = " ".join(SOURCE_LINES)
+
 
 class GeometryInputError(ValueError):
     """The requested maps have missing, unreadable or incomplete shapes."""
@@ -76,7 +86,8 @@ def save_city_relationships(features: pd.DataFrame, output_dir: Path) -> None:
         figure,
         output_dir / "city_relationships.png",
         "Each point is one ZIP/ZCTA; all panels use the same scales.\n"
-        "r is the Pearson correlation, not an adjusted or causal effect.",
+        "r is the Pearson correlation, not an adjusted or causal effect.\n"
+        + SOURCE_NOTE,
     )
 
 
